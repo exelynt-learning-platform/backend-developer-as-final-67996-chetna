@@ -1,6 +1,6 @@
 package com.booking.service;
 
-import com.booking.dto.ReourceResponse;
+import com.booking.dto.ResourceResponse;
 import com.booking.dto.ResourceRequest;
 import com.booking.entity.Resource;
 import com.booking.exception.ResourceNotFoundException;
@@ -13,14 +13,14 @@ public class ResourceService {
 	private final ResourceRepository repository;
 
 	public ResourceService(ResourceRepository repository) { this.repository = repository; }
-	public List<ReourceResponse> findAll() { return repository.findAll().stream().map(this::response).toList(); }
-	public ReourceResponse findById(Long id) { return response(get(id)); }
-	public ReourceResponse create(ResourceRequest request) {
+	public List<ResourceResponse> findAll() { return repository.findAll().stream().map(this::response).toList(); }
+	public ResourceResponse findById(Long id) { return response(get(id)); }
+	public ResourceResponse create(ResourceRequest request) {
 		Resource resource = new Resource();
 		apply(resource, request);
 		return response(repository.save(resource));
 	}
-	public ReourceResponse update(Long id, ResourceRequest request) {
+	public ResourceResponse update(Long id, ResourceRequest request) {
 		Resource resource = get(id);
 		apply(resource, request);
 		return response(repository.save(resource));
@@ -33,5 +33,5 @@ public class ResourceService {
 		resource.setPrice(request.price());
 		if (request.available() != null) resource.setAvailable(request.available());
 	}
-	private ReourceResponse response(Resource resource) { return new ReourceResponse(resource.getId(), resource.getName(), resource.getDescription(), resource.getPrice(), resource.isAvailable()); }
+	private ResourceResponse response(Resource resource) { return new ResourceResponse(resource.getId(), resource.getName(), resource.getDescription(), resource.getPrice(), resource.isAvailable()); }
 }

@@ -1,6 +1,6 @@
 package com.booking.controller;
 
-import com.booking.dto.ReourceResponse;
+import com.booking.dto.ResourceResponse;
 import com.booking.dto.ResourceRequest;
 import com.booking.service.ResourceService;
 import jakarta.validation.Valid;
@@ -15,16 +15,16 @@ public class ResourceController {
 	private final ResourceService service;
 	public ResourceController(ResourceService service) { this.service = service; }
 	@GetMapping
-	public List<ReourceResponse> findAll() { return service.findAll(); }
+	public List<ResourceResponse> findAll() { return service.findAll(); }
 	@GetMapping("/{id}")
-	public ReourceResponse findById(@PathVariable Long id) { return service.findById(id); }
+	public ResourceResponse findById(@PathVariable Long id) { return service.findById(id); }
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasRole('ADMIN')")
-	public ReourceResponse create(@Valid @RequestBody ResourceRequest request) { return service.create(request); }
+	public ResourceResponse create(@Valid @RequestBody ResourceRequest request) { return service.create(request); }
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ReourceResponse update(@PathVariable Long id, @Valid @RequestBody ResourceRequest request) { return service.update(id, request); }
+	public ResourceResponse update(@PathVariable Long id, @Valid @RequestBody ResourceRequest request) { return service.update(id, request); }
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@PreAuthorize("hasRole('ADMIN')")

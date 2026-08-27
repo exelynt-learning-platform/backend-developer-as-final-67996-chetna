@@ -9,14 +9,14 @@ REST API built with Spring Boot 3, Java 17, PostgreSQL, JPA/Hibernate, Spring Se
 3. Set `JWT_SECRET` to a secure value of at least 32 bytes. The application fails during startup when it is missing or too short.
 4. Start the application with `mvn spring-boot:run`.
 
-The schema is created/updated by Hibernate with `spring.jpa.hibernate.ddl-auto=update`. The application seeds these BCrypt-protected accounts on first startup:
+The schema is created/updated by Hibernate with `spring.jpa.hibernate.ddl-auto=update`. Account seeding is disabled by default. To seed BCrypt-protected accounts, set all four `SEED_*` environment variables explicitly before startup.
 
 | Role | Username | Password |
 | --- | --- | --- |
-| ADMIN | `admin` | `admin123` |
-| USER | `user` | `user123` |
+| ADMIN | `SEED_ADMIN_USERNAME` | `SEED_ADMIN_PASSWORD` |
+| USER | `SEED_USER_USERNAME` | `SEED_USER_PASSWORD` |
 
-Change the seed credentials before production use.
+Never use predictable credentials in production.
 
 ## API
 

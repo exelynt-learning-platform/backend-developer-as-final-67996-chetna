@@ -45,7 +45,7 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter) throws Exception {
 		return http.csrf(csrf -> csrf.disable()).sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/auth/login", "/swagger-ui/**", "/swagger-ui.html", "/api-docs/**").permitAll()
-						.requestMatchers("/resources/**", "/reservations/**").authenticated().anyRequest().authenticated())
+						.requestMatchers("/resources/**", "/reservations/**").authenticated().anyRequest().denyAll())
 				.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class).build();
 	}
 }
