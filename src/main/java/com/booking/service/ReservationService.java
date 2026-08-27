@@ -2,6 +2,7 @@ package com.booking.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +23,12 @@ import com.booking.repository.UserRepository;
 
 @Service
 public class ReservationService {
+	private static final Map<String, String> SORTABLE_FIELDS = Map.of(
+			"id", "id",
+			"price", "price",
+			"status", "status",
+			"startTime", "startTime",
+			"endTime", "endTime");
 	private final ReservationRepository reservations;
 	private final ResourceRepository resources;
 	private final UserRepository users;
@@ -42,18 +49,37 @@ public class ReservationService {
 		if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
 			throw new IllegalArgumentException("minPrice must not be greater than maxPrice");
 		}
-		Sort ordering = Sort.unsorted();
-		if (sort != null && !sort.isBlank()) {
-			String[] parts = sort.split(",", 2);
-			if (!parts[0].matches("id|price|status|startTime|endTime")) throw new IllegalArgumentException("Invalid sort field");
-			ordering = Sort.by(parts.length == 2 && parts[1].equalsIgnoreCase("desc") ? Sort.Direction.DESC : Sort.Direction.ASC, parts[0]);
-		}
+		Sort ordering = parseSort(sort);
 		Specification<Reservation> specification = (root, query, builder) -> builder.conjunction();
 		if (!admin) specification = specification.and((root, query, builder) -> builder.equal(root.join("user").get("username"), username));
 		if (status != null) specification = specification.and((root, query, builder) -> builder.equal(root.get("status"), status));
 		if (minPrice != null) specification = specification.and((root, query, builder) -> builder.greaterThanOrEqualTo(root.get("price"), minPrice));
 		if (maxPrice != null) specification = specification.and((root, query, builder) -> builder.lessThanOrEqualTo(root.get("price"), maxPrice));
 		return reservations.findAll(specification, PageRequest.of(page, size, ordering)).map(this::response);
+	}
+
+	private Sort parseSort(String sort) {
+		if (sort == null || sort.isBlank()) return Sort.unsorted();
+		Sort ordering = Sort.unsorted();
+		for (String clause : sort.split(";")) {
+			String[] parts = clause.trim().split(",", -1);
+			if (parts.length < 1 || parts.length > 2 || parts[0].isBlank()) {
+				throw new IllegalArgumentException("Invalid sort format");
+			}
+			String property = SORTABLE_FIELDS.get(parts[0].trim());
+			if (property == null) throw new IllegalArgumentException("Invalid sort field");
+			Sort.Direction direction = Sort.Direction.ASC;
+			if (parts.length == 2) {
+				String value = parts[1].trim();
+				if (value.equalsIgnoreCase("desc") || value.equalsIgnoreCase("descending")) {
+					direction = Sort.Direction.DESC;
+				} else if (!value.equalsIgnoreCase("asc") && !value.equalsIgnoreCase("ascending")) {
+					throw new IllegalArgumentException("Invalid sort direction");
+				}
+			}
+			ordering = ordering.and(Sort.by(direction, property));
+		}
+		return ordering;
 	}
 
 	public ReservationResponse create(String username, boolean admin, ReservationRequest request) {

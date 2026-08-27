@@ -2,16 +2,15 @@ package com.booking.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Collection;
+import java.util.Date;
 import java.util.function.Function;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -41,16 +40,21 @@ public class JwtService {
 	}
 
 	private String generateToken(String username, Collection<? extends GrantedAuthority> authorities) {
-		Map<String, Object> claims = new HashMap<>();
-		if (!authorities.isEmpty()) claims.put("role", authorities.iterator().next().getAuthority());
-		return Jwts.builder().claims(claims).subject(username)
+		JwtBuilder builder = Jwts.builder().subject(username);
+		if (!authorities.isEmpty()) builder.claim("role", authorities.iterator().next().getAuthority());
+		return builder
 				.issuedAt(new Date()).expiration(new Date(System.currentTimeMillis() + expiration))
 				.signWith(key).compact();
 	}
 
-	public String username(String token) { return claim(token, Claims::getSubject); }
+	public String username(String token) {
+		String username = claim(token, Claims::getSubject);
+		if (username == null || username.isBlank()) throw new IllegalArgumentException("Token subject is missing");
+		return username;
+	}
 	public boolean valid(String token, UserDetails user) {
-		return username(token).equals(user.getUsername()) && !claim(token, Claims::getExpiration).before(new Date());
+		Date expirationDate = claim(token, Claims::getExpiration);
+		return expirationDate != null && username(token).equals(user.getUsername()) && !expirationDate.before(new Date());
 	}
 	private <T> T claim(String token, Function<Claims, T> resolver) {
 		return resolver.apply(Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload());
