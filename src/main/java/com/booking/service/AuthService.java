@@ -20,6 +20,6 @@ public class AuthService {
 	public LoginResponse login(LoginRequest request) {
 		var authentication = authenticationManager.authenticate(
 				new UsernamePasswordAuthenticationToken(request.username(), request.password()));
-		return new LoginResponse(jwtService.generateToken((org.springframework.security.core.userdetails.User) authentication.getPrincipal()));
+		return new LoginResponse(jwtService.generateToken(authentication));
 	}
 }

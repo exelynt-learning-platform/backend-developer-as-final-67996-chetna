@@ -8,12 +8,15 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+	private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 	private final JwtService jwtService;
 	private final UserDetailsService userDetailsService;
 
@@ -35,8 +38,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 					authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 					SecurityContextHolder.getContext().setAuthentication(authentication);
 				}
-			} catch (RuntimeException ignored) {
-				// Invalid tokens remain unauthenticated and are rejected by authorization rules.
+			} catch (RuntimeException exception) {
+				logger.debug("Bearer authentication failed", exception);
+				response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid authentication token");
+				return;
 			}
 		}
 		chain.doFilter(request, response);

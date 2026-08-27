@@ -11,7 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Collection;
 import java.util.function.Function;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 
 @Service
 public class JwtService {
@@ -30,9 +33,17 @@ public class JwtService {
 	}
 
 	public String generateToken(UserDetails user) {
+		return generateToken(user.getUsername(), user.getAuthorities());
+	}
+
+	public String generateToken(Authentication authentication) {
+		return generateToken(authentication.getName(), authentication.getAuthorities());
+	}
+
+	private String generateToken(String username, Collection<? extends GrantedAuthority> authorities) {
 		Map<String, Object> claims = new HashMap<>();
-		claims.put("role", user.getAuthorities().iterator().next().getAuthority());
-		return Jwts.builder().claims(claims).subject(user.getUsername())
+		if (!authorities.isEmpty()) claims.put("role", authorities.iterator().next().getAuthority());
+		return Jwts.builder().claims(claims).subject(username)
 				.issuedAt(new Date()).expiration(new Date(System.currentTimeMillis() + expiration))
 				.signWith(key).compact();
 	}
