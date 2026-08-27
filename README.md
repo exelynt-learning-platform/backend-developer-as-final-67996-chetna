@@ -6,7 +6,7 @@ REST API built with Spring Boot 3, Java 17, PostgreSQL, JPA/Hibernate, Spring Se
 
 1. Create a PostgreSQL database named `booking_db`.
 2. Set `spring.datasource.url`, `spring.datasource.username`, and `spring.datasource.password` in `src/main/resources/application.properties`, or provide the matching environment-backed values in your deployment configuration.
-3. Use a JWT secret of at least 32 characters by setting `JWT_SECRET` or replacing `jwt.secret` in the properties file.
+3. Set `JWT_SECRET` to a secure value of at least 32 bytes. The application fails during startup when it is missing or too short.
 4. Start the application with `mvn spring-boot:run`.
 
 The schema is created/updated by Hibernate with `spring.jpa.hibernate.ddl-auto=update`. The application seeds these BCrypt-protected accounts on first startup:

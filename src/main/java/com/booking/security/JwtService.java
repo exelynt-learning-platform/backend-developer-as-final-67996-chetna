@@ -19,6 +19,12 @@ public class JwtService {
 	private final long expiration;
 
 	public JwtService(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}") long expiration) {
+		if (secret == null || secret.isBlank()) {
+			throw new IllegalStateException("JWT_SECRET must be set to a secure value");
+		}
+		if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+			throw new IllegalStateException("JWT_SECRET must be at least 32 bytes long");
+		}
 		this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
 		this.expiration = expiration;
 	}

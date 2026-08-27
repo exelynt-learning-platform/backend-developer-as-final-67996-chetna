@@ -35,7 +35,13 @@ public class ReservationService {
 	public Page<ReservationResponse> find(String username, boolean admin, ReservationStatus status, BigDecimal minPrice,
 			BigDecimal maxPrice, int page, int size, String sort) {
 		if (page < 0 || size < 1 || size > 100) throw new IllegalArgumentException("page must be >= 0 and size must be between 1 and 100");
-		if (minPrice != null && minPrice.signum() < 0 || maxPrice != null && maxPrice.signum() < 0) throw new IllegalArgumentException("Price filters must not be negative");
+		if ((minPrice != null && minPrice.signum() < 0)
+        		|| (maxPrice != null && maxPrice.signum() < 0)) {
+    			throw new IllegalArgumentException("Price filters must not be negative");
+		}
+		if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+			throw new IllegalArgumentException("minPrice must not be greater than maxPrice");
+		}
 		Sort ordering = Sort.unsorted();
 		if (sort != null && !sort.isBlank()) {
 			String[] parts = sort.split(",", 2);
@@ -59,7 +65,9 @@ public class ReservationService {
 		reservation.setUser(user);
 		reservation.setResource(resource);
 		reservation.setPrice(resource.getPrice());
-		reservation.setStatus(admin && request.status() != null ? request.status() : ReservationStatus.PENDING);
+		ReservationStatus status = ReservationStatus.PENDING;
+		if (admin && request.status() != null) status = request.status();
+		reservation.setStatus(status);
 		reservation.setStartTime(request.startTime());
 		reservation.setEndTime(request.endTime());
 		return response(reservations.save(reservation));
