@@ -11,7 +11,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Date;
-import java.util.function.Function;
+import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -41,22 +41,30 @@ public class JwtService {
 
 	private String generateToken(String username, Collection<? extends GrantedAuthority> authorities) {
 		JwtBuilder builder = Jwts.builder().subject(username);
-		if (!authorities.isEmpty()) builder.claim("role", authorities.iterator().next().getAuthority());
+		List<String> authorityNames = authorities.stream().map(GrantedAuthority::getAuthority).toList();
+		builder.claim("authorities", authorityNames);
 		return builder
 				.issuedAt(new Date()).expiration(new Date(System.currentTimeMillis() + expiration))
 				.signWith(key).compact();
 	}
 
 	public String username(String token) {
-		String username = claim(token, Claims::getSubject);
+		String username = claims(token).getSubject();
 		if (username == null || username.isBlank()) throw new IllegalArgumentException("Token subject is missing");
 		return username;
 	}
+	public List<String> authorities(String token) {
+		Object value = claims(token).get("authorities");
+		if (!(value instanceof Collection<?> values) || values.stream().anyMatch(authority -> !(authority instanceof String))) {
+			throw new IllegalArgumentException("Token authorities are invalid");
+		}
+		return values.stream().map(String.class::cast).toList();
+	}
 	public boolean valid(String token, UserDetails user) {
-		Date expirationDate = claim(token, Claims::getExpiration);
+		Date expirationDate = claims(token).getExpiration();
 		return expirationDate != null && username(token).equals(user.getUsername()) && !expirationDate.before(new Date());
 	}
-	private <T> T claim(String token, Function<Claims, T> resolver) {
-		return resolver.apply(Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload());
+	private Claims claims(String token) {
+		return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
 	}
 }
